@@ -11,7 +11,6 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
-//
 
 package status
 
@@ -190,6 +189,8 @@ const (
 )
 
 // Status represents an error status with optional contextual information.
+//
+// The zero value represents an OK status.
 type Status struct {
 	code    StatusCode
 	subType SubStatusType
@@ -201,61 +202,45 @@ type Status struct {
 }
 
 // NewStatus creates a status with the specified code and message.
-func NewStatus(code StatusCode, message string) *Status {
-	return &Status{
+func NewStatus(code StatusCode, message string) Status {
+	return Status{
 		code:    code,
 		message: message,
 	}
 }
 
 // OK reports whether the status represents success.
-func (s *Status) OK() bool {
-	return s == nil || s.code == StatusCodeOK
+func (s Status) OK() bool {
+	return s.code == StatusCodeOK
 }
 
 // Code returns the canonical status code.
-func (s *Status) Code() StatusCode {
-	if s == nil {
-		return StatusCodeOK
-	}
+func (s Status) Code() StatusCode {
 	return s.code
 }
 
 // SubType returns the sub-status type.
-func (s *Status) SubType() SubStatusType {
-	if s == nil {
-		return SubStatusErrno
-	}
+func (s Status) SubType() SubStatusType {
 	return s.subType
 }
 
 // SubCode returns the sub-status code.
-func (s *Status) SubCode() int32 {
-	if s == nil {
-		return 0
-	}
+func (s Status) SubCode() int32 {
 	return s.subCode
 }
 
 // Message returns the status message.
-func (s *Status) Message() string {
-	if s == nil {
-		return ""
-	}
+func (s Status) Message() string {
 	return s.message
 }
 
 // Error implements the error interface.
-func (s *Status) Error() string {
+func (s Status) Error() string {
 	return s.ToString(StatusToStringDefault)
 }
 
 // ToString returns the formatted status string.
-func (s *Status) ToString(mode StatusToStringMode) string {
-	if s == nil {
-		return "OK(s0:0)"
-	}
-
+func (s Status) ToString(mode StatusToStringMode) string {
 	var b strings.Builder
 
 	code := StatusCodeToString(s.code)
@@ -272,7 +257,13 @@ func (s *Status) ToString(mode StatusToStringMode) string {
 
 	if mode&StatusToStringWithSourceLocation != 0 {
 		for _, loc := range s.sourceLocations {
-			fmt.Fprintf(&b, "\n  at %s (%s:%d)", loc.Function, loc.File, loc.Line)
+			fmt.Fprintf(
+				&b,
+				"\n  at %s (%s:%d)",
+				loc.Function,
+				loc.File,
+				loc.Line,
+			)
 		}
 	}
 
@@ -293,100 +284,100 @@ func (s *Status) AddSourceLocation(skip int) {
 
 // WithSourceLocation adds the caller's source location and returns the status.
 func (s *Status) WithSourceLocation(skip int) *Status {
+	if s == nil {
+		return nil
+	}
+
 	s.AddSourceLocation(skip + 1)
 	return s
 }
 
 // SourceLocations returns a copy of the recorded source locations.
-func (s *Status) SourceLocations() []SourceLocation {
-	if s == nil {
-		return nil
-	}
-
+func (s Status) SourceLocations() []SourceLocation {
 	return append([]SourceLocation(nil), s.sourceLocations...)
 }
 
 // OkStatus returns an OK status.
-func OkStatus() *Status {
-	return &Status{}
+func OkStatus() Status {
+	return Status{}
 }
 
 // CancelledErrorf returns a CANCELLED status.
-func CancelledErrorf(format string, args ...any) *Status {
+func CancelledErrorf(format string, args ...any) Status {
 	return NewStatus(StatusCodeCancelled, fmt.Sprintf(format, args...))
 }
 
 // UnknownErrorf returns an UNKNOWN status.
-func UnknownErrorf(format string, args ...any) *Status {
+func UnknownErrorf(format string, args ...any) Status {
 	return NewStatus(StatusCodeUnknown, fmt.Sprintf(format, args...))
 }
 
 // InvalidArgumentErrorf returns an INVALID_ARGUMENT status.
-func InvalidArgumentErrorf(format string, args ...any) *Status {
+func InvalidArgumentErrorf(format string, args ...any) Status {
 	return NewStatus(StatusCodeInvalidArgument, fmt.Sprintf(format, args...))
 }
 
 // DeadlineExceededErrorf returns a DEADLINE_EXCEEDED status.
-func DeadlineExceededErrorf(format string, args ...any) *Status {
+func DeadlineExceededErrorf(format string, args ...any) Status {
 	return NewStatus(StatusCodeDeadlineExceeded, fmt.Sprintf(format, args...))
 }
 
 // NotFoundErrorf returns a NOT_FOUND status.
-func NotFoundErrorf(format string, args ...any) *Status {
+func NotFoundErrorf(format string, args ...any) Status {
 	return NewStatus(StatusCodeNotFound, fmt.Sprintf(format, args...))
 }
 
 // AlreadyExistsErrorf returns an ALREADY_EXISTS status.
-func AlreadyExistsErrorf(format string, args ...any) *Status {
+func AlreadyExistsErrorf(format string, args ...any) Status {
 	return NewStatus(StatusCodeAlreadyExists, fmt.Sprintf(format, args...))
 }
 
 // PermissionDeniedErrorf returns a PERMISSION_DENIED status.
-func PermissionDeniedErrorf(format string, args ...any) *Status {
+func PermissionDeniedErrorf(format string, args ...any) Status {
 	return NewStatus(StatusCodePermissionDenied, fmt.Sprintf(format, args...))
 }
 
 // ResourceExhaustedErrorf returns a RESOURCE_EXHAUSTED status.
-func ResourceExhaustedErrorf(format string, args ...any) *Status {
+func ResourceExhaustedErrorf(format string, args ...any) Status {
 	return NewStatus(StatusCodeResourceExhausted, fmt.Sprintf(format, args...))
 }
 
 // FailedPreconditionErrorf returns a FAILED_PRECONDITION status.
-func FailedPreconditionErrorf(format string, args ...any) *Status {
+func FailedPreconditionErrorf(format string, args ...any) Status {
 	return NewStatus(StatusCodeFailedPrecondition, fmt.Sprintf(format, args...))
 }
 
 // AbortedErrorf returns an ABORTED status.
-func AbortedErrorf(format string, args ...any) *Status {
+func AbortedErrorf(format string, args ...any) Status {
 	return NewStatus(StatusCodeAborted, fmt.Sprintf(format, args...))
 }
 
 // OutOfRangeErrorf returns an OUT_OF_RANGE status.
-func OutOfRangeErrorf(format string, args ...any) *Status {
+func OutOfRangeErrorf(format string, args ...any) Status {
 	return NewStatus(StatusCodeOutOfRange, fmt.Sprintf(format, args...))
 }
 
 // UnimplementedErrorf returns an UNIMPLEMENTED status.
-func UnimplementedErrorf(format string, args ...any) *Status {
+func UnimplementedErrorf(format string, args ...any) Status {
 	return NewStatus(StatusCodeUnimplemented, fmt.Sprintf(format, args...))
 }
 
 // InternalErrorf returns an INTERNAL status.
-func InternalErrorf(format string, args ...any) *Status {
+func InternalErrorf(format string, args ...any) Status {
 	return NewStatus(StatusCodeInternal, fmt.Sprintf(format, args...))
 }
 
 // UnavailableErrorf returns an UNAVAILABLE status.
-func UnavailableErrorf(format string, args ...any) *Status {
+func UnavailableErrorf(format string, args ...any) Status {
 	return NewStatus(StatusCodeUnavailable, fmt.Sprintf(format, args...))
 }
 
 // DataLossErrorf returns a DATA_LOSS status.
-func DataLossErrorf(format string, args ...any) *Status {
+func DataLossErrorf(format string, args ...any) Status {
 	return NewStatus(StatusCodeDataLoss, fmt.Sprintf(format, args...))
 }
 
 // UnauthenticatedErrorf returns an UNAUTHENTICATED status.
-func UnauthenticatedErrorf(format string, args ...any) *Status {
+func UnauthenticatedErrorf(format string, args ...any) Status {
 	return NewStatus(StatusCodeUnauthenticated, fmt.Sprintf(format, args...))
 }

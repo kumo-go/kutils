@@ -11,12 +11,10 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
-//
 
 package status
 
 import (
-	"errors"
 	"strings"
 	"testing"
 )
@@ -100,6 +98,26 @@ func TestNewStatus(t *testing.T) {
 	}
 }
 
+func TestZeroStatus(t *testing.T) {
+	var st Status
+
+	if !st.OK() {
+		t.Error("zero Status should be OK")
+	}
+
+	if st.Code() != StatusCodeOK {
+		t.Errorf("Code() = %v, want %v", st.Code(), StatusCodeOK)
+	}
+
+	if st.Message() != "" {
+		t.Errorf("Message() = %q, want empty string", st.Message())
+	}
+
+	if got, want := st.Error(), "OK(s0:0)"; got != want {
+		t.Errorf("Error() = %q, want %q", got, want)
+	}
+}
+
 func TestOkStatus(t *testing.T) {
 	st := OkStatus()
 
@@ -121,10 +139,6 @@ func TestStatusError(t *testing.T) {
 
 	var err error = st
 
-	if !errors.Is(err, st) {
-		t.Error("errors.Is(err, st) = false, want true")
-	}
-
 	if got, want := err.Error(), "NOT_FOUND(s0:0): resource not found"; got != want {
 		t.Errorf("Error() = %q, want %q", got, want)
 	}
@@ -133,7 +147,7 @@ func TestStatusError(t *testing.T) {
 func TestStatusToString(t *testing.T) {
 	tests := []struct {
 		name string
-		st   *Status
+		st   Status
 		mode StatusToStringMode
 		want string
 	}{
@@ -249,7 +263,7 @@ func TestWithSourceLocation(t *testing.T) {
 
 	got := st.WithSourceLocation(0)
 
-	if got != st {
+	if got != &st {
 		t.Error("WithSourceLocation() should return the original status")
 	}
 
@@ -276,7 +290,7 @@ func TestSourceLocationsReturnsCopy(t *testing.T) {
 func TestErrorFactories(t *testing.T) {
 	tests := []struct {
 		name string
-		fn   func(string, ...any) *Status
+		fn   func(string, ...any) Status
 		code StatusCode
 	}{
 		{"Cancelled", CancelledErrorf, StatusCodeCancelled},
@@ -301,10 +315,6 @@ func TestErrorFactories(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			st := tt.fn("request %d failed", 42)
 
-			if st == nil {
-				t.Fatal("factory returned nil")
-			}
-
 			if st.Code() != tt.code {
 				t.Errorf("Code() = %v, want %v", st.Code(), tt.code)
 			}
@@ -317,34 +327,5 @@ func TestErrorFactories(t *testing.T) {
 				t.Error("OK() = true, want false")
 			}
 		})
-	}
-}
-
-func TestNilStatus(t *testing.T) {
-	var st *Status
-
-	if !st.OK() {
-		t.Error("nil Status should be OK")
-	}
-
-	if st.Code() != StatusCodeOK {
-		t.Errorf("Code() = %v, want %v", st.Code(), StatusCodeOK)
-	}
-
-	if st.Message() != "" {
-		t.Errorf("Message() = %q, want empty string", st.Message())
-	}
-
-	if st.Error() != "OK(s0:0)" {
-		t.Errorf("Error() = %q, want %q", st.Error(), "OK(s0:0)")
-	}
-
-	if st.SourceLocations() != nil {
-		t.Error("SourceLocations() = non-nil, want nil")
-	}
-
-	st.AddSourceLocation(0)
-	if st.WithSourceLocation(0) != nil {
-		t.Error("WithSourceLocation() on nil receiver should return nil")
 	}
 }
